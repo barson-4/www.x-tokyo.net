@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バイブスルーレット</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; background: #f7f7fb; margin: 0; padding: 40px 20px; }
+    .roulette-wrap { width: 380px; height: 380px; margin: 0 auto 20px; position: relative; }
+    .pointer {
+      width: 0; height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 30px solid #333;
+      position: absolute; top: -10px; left: 50%;
+      transform: translateX(-50%); z-index: 3;
+    }
+    svg { width: 100%; height: 100%; display: block; transition: transform 4s cubic-bezier(0.17, 0.67, 0.18, 1); transform-origin: 50% 50%; }
+    text { font-size: 14px; font-weight: bold; fill: #fff; text-anchor: middle; dominant-baseline: middle; user-select: none; }
+    button { padding: 12px 24px; font-size: 18px; border: 0; border-radius: 10px; background: #333; color: #fff; cursor: pointer; }
+    button:disabled { background: #999; }
+    #result { margin-top: 24px; font-size: 28px; font-weight: bold; min-height: 40px; }
+  </style>
+</head>
+<body>
+  <h1>バイブスルーレット</h1>
+
+  <div class="roulette-wrap">
+    <div class="pointer"></div>
+    <svg id="roulette" viewBox="0 0 400 400"><g id="wheel"></g></svg>
+  </div>
+
+  <button id="spinBtn" onclick="spin()">回す</button>
+  <div id="result"></div>
+
+  <script>
+    const seg = ["バイブスある","バイブスない","バイブスある","バイブスない","バイブスある","バイブスない","バイブスある","バイブスない"];
+    const col = ["#ff6b6b", "#4dabf7"];
+    const wheel = document.getElementById("wheel");
+    const roulette = document.getElementById("roulette");
+    const btn = document.getElementById("spinBtn");
+    const result = document.getElementById("result");
+
+    let rot = 0, spinning = false;
+
+    const p = (cx, cy, r, a) => {
+      const rad = (a - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    };
+
+    const wedge = (cx, cy, r, s, e) => {
+      const a = p(cx, cy, r, e), b = p(cx, cy, r, s);
+      return `M ${cx} ${cy} L ${a.x} ${a.y} A ${r} ${r} 0 ${e - s <= 180 ? 0 : 1} 0 ${b.x} ${b.y} Z`;
+    };
+
+    (() => {
+      const cx = 200, cy = 200, r = 180, d = 45;
+      for (let i = 0; i < 8; i++) {
+        let s = i * d, e = s + d, m = s + d / 2, pos = p(cx, cy, 120, m);
+        wheel.innerHTML += `
+          <path d="${wedge(cx, cy, r, s, e)}" fill="${col[i % 2]}" stroke="#fff" stroke-width="4"></path>
+          <text x="${pos.x}" y="${pos.y}">${seg[i]}</text>
+        `;
+      }
+      wheel.innerHTML += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#333" stroke-width="10"></circle>`;
+    })();
+
+    function spin() {
+      if (spinning) return;
+      spinning = true;
+      btn.disabled = true;
+      result.textContent = "回転中...";
+
+      const i = Math.floor(Math.random() * 8);
+      const target = 360 - (i * 45 + 22.5);
+
+      rot += 5 * 360 + target;
+      roulette.style.transform = `rotate(${rot}deg)`;
+
+      setTimeout(() => {
+        result.textContent = seg[i] === "バイブスある" ? "君、バイブスあるねー" : "君、バイブスないね";
+        btn.disabled = false;
+        spinning = false;
+      }, 4000);
+    }
+  </script>
+</body>
+</html>

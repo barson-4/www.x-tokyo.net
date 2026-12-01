@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X-TOKYO | GAME</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body{
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background:#050505;
+      color:#fff;
+      line-height:1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .wrap{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 20px 70px;
+    }
+
+    header{
+      display:flex;
+      gap:16px;
+      align-items:flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .title{
+      font-size: 2rem;
+      letter-spacing: .08em;
+    }
+    .sub{
+      color:#aaa;
+      margin-top: 8px;
+      font-size: .95rem;
+    }
+
+    .back-btn{
+      padding: 12px 18px;
+      border:1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+      border-radius:999px;
+      transition:.3s;
+      font-weight:600;
+    }
+    .back-btn:hover{ background: rgba(255,255,255,.18); transform: translateY(-2px); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card{
+      background:#111;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding: 22px;
+      position: relative;
+      overflow:hidden;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute; inset:-80px -80px auto auto;
+      width:220px; height:220px;
+      background: radial-gradient(circle, rgba(255,77,166,.25), transparent 60%);
+      pointer-events:none;
+    }
+
+    .card h3{
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+      color:#ff4da6;
+      letter-spacing:.05em;
+      position:relative;
+    }
+
+    .card p{
+      color:#cfcfcf;
+      margin-bottom: 16px;
+      position:relative;
+      min-height: 2.6em;
+    }
+
+    .play{
+      position:relative;
+      display:inline-block;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+      font-weight:700;
+      transition:.3s;
+    }
+
+    .play:hover{
+      background: rgba(255,255,255,.18);
+      transform: translateY(-2px);
+    }
+
+    footer{
+      margin-top: 28px;
+      color:#777;
+      font-size:.85rem;
+      border-top:1px solid rgba(255,255,255,.08);
+      padding-top: 18px;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="title">GAME</div>
+        <div class="sub">X-TOKYO のゲーム選択</div>
+      </div>
+      <a class="back-btn" href="../index.html">← TOPへ</a>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3>ROULETTE</h3>
+        <p>ルーレットで運試し。バイブスを掴みとれ。</p>
+        <a class="play" href="./roulette.html">PLAY</a>
+      </div>
+
+      <div class="card">
+        <h3>JAGERBOMB</h3>
+        <p>イェガーボムチャレンジ！。テンションMAXで参加。</p>
+        <a class="play" href="./jagerbomb.html">PLAY</a>
+      </div>
+    </div>
+
+    <footer>
+      © 2026 X-TOKYO. ALL RIGHTS RESERVED.
+    </footer>
+  </div>
+</body>
+</html>

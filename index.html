@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X-TOKYO | Roppongi Night Club</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: #050505;
+      color: #fff;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 40px 20px;
+      background:
+        linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.85)),
+        url("https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80")
+        center/cover no-repeat;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255,0,130,0.18), transparent 60%);
+      pointer-events: none;
+    }
+
+    .logo-wrap {
+      z-index: 1;
+      margin-bottom: 18px;
+    }
+
+    .logo-wrap img {
+      width: min(360px, 80vw);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 0 18px rgba(255,255,255,0.12));
+    }
+
+    .tagline {
+      font-size: 1.05rem;
+      letter-spacing: 0.16em;
+      color: #d8d8d8;
+      margin-bottom: 24px;
+      z-index: 1;
+      text-transform: uppercase;
+    }
+
+    .description {
+      max-width: 720px;
+      font-size: 1rem;
+      color: #cfcfcf;
+      margin-bottom: 32px;
+      z-index: 1;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .btn {
+      padding: 14px 24px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      transition: 0.3s;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,0.18);
+      transform: translateY(-2px);
+    }
+
+    .section {
+      padding: 80px 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section h2 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      letter-spacing: 0.08em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .card {
+      background: #111;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 24px;
+    }
+
+    .card h3 {
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+      color: #ff4da6;
+    }
+
+    .info {
+      background: #0b0b0b;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .info p {
+      margin-bottom: 10px;
+      color: #ddd;
+    }
+
+    .small {
+      color: #888;
+      font-size: 0.9rem;
+      margin-top: 30px;
+    }
+
+    footer {
+      padding: 30px 20px;
+      text-align: center;
+      color: #777;
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="hero">
+    <div class="logo-wrap">
+      <img src="/images/xtokyo_white_logo_135px.png" alt="X-TOKYO" />
+    </div>
+
+    <div class="tagline">ROPPONGI / NIGHT CLUB / MUSIC & CULTURE</div>
+    <p class="description">
+      六本木の夜を更新する、架空のナイトクラブ「X-TOKYO」。
+      ラグジュアリーな空間、最先端のサウンド、都会的な熱量をひとつにした
+      “東京の夜”を象徴する新しい社交場。
+    </p>
+
+    <div class="buttons">
+      <a href="#about" class="btn">ABOUT</a>
+      <a href="#events" class="btn">EVENTS</a>
+      <a href="#access" class="btn">ACCESS</a>
+      <a href="./games/index.html" class="btn">GAME</a>
+    </div>
+  </main>
+
+  <section class="section" id="about">
+    <h2>ABOUT</h2>
+    <p>
+      X-TOKYO は、音楽・ファッション・アートが交差する架空のナイトクラブ。
+      深夜の六本木で、国内外のDJ、ライブパフォーマンス、特別なイベントを開催する
+      ハイエンドな夜遊びの拠点をイメージしています。
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>MUSIC</h3>
+        <p>HOUSE / HIP HOP / TECHNO / R&B など、夜を彩る多彩なサウンド。</p>
+      </div>
+      <div class="card">
+        <h3>SPACE</h3>
+        <p>ネオン、ミラー、ブラックインテリアを基調にしたラグジュアリー空間。</p>
+      </div>
+      <div class="card">
+        <h3>CULTURE</h3>
+        <p>DJイベント、ブランドコラボ、アート展示なども展開する想定。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="events">
+    <h2>EVENTS</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>FRI / SAT</h3>
+        <p>MAIN FLOOR DJ NIGHT<br>22:00 - LATE</p>
+      </div>
+      <div class="card">
+        <h3>WED</h3>
+        <p>SELECTOR'S SESSION<br>21:00 - 03:00</p>
+      </div>
+      <div class="card">
+        <h3>SPECIAL</h3>
+        <p>PRIVATE PARTY / BRAND EVENT / POP-UP SHOWCASE</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section info" id="access">
+    <h2>ACCESS</h2>
+    <p>東京都港区六本木 0-0-0 X-TOKYO BUILDING</p>
+    <p>OPEN: 22:00 - 05:00</p>
+    <p>AGE: 20+</p>
+    <p class="small">
+      ※このページは架空のサイト用サンプルです。実在の施設・団体とは関係ありません。
+    </p>
+  </section>
+
+  <footer>
+    © 2026 X-TOKYO. ALL RIGHTS RESERVED.
+  </footer>
+
+</body>
+</html>
