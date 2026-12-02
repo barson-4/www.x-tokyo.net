@@ -170,10 +170,12 @@
       padding:20px;
       width:80%;
       max-width:400px;
+      max-height:90vh;
+      overflow-y:auto;
       text-align:center;
     }
     .modal-content h2{ color:#e94560; margin-top:0; }
-    #ranking-list{ list-style:none; padding:0; margin:20px 0; text-align:left; }
+    #ranking-list{ list-style:none; padding:0; margin:20px 0; text-align:left; max-height:60vh; overflow-y:auto; }
     #ranking-list li{
       padding:10px;
       border-bottom:1px solid #444;
@@ -183,6 +185,7 @@
     }
     #ranking-list li span:nth-child(1){ font-size:24px; width:40px; }
     #ranking-list li span:nth-child(2){ font-weight:bold; flex-grow:1; color:#ffeb3b; }
+    #ranking-status{ min-height:1.4em; color:#cfd8e3; font-size:.9rem; overflow-wrap:anywhere; }
     .close-btn{
       background-color:#fff;
       color:#1a1a2e;
@@ -227,12 +230,14 @@
 
 <div id="ranking-modal">
   <div class="modal-content">
-    <h2>TOP 5 RANKING</h2>
+    <h2>TOP 50 RANKING</h2>
     <ul id="ranking-list"></ul>
+    <p id="ranking-status" role="status" aria-live="polite"></p>
     <button class="close-btn" onclick="closeRanking()">閉じる</button>
   </div>
 </div>
 
+<script src="./firebase-config.js"></script>
 <script>
   const totalGlasses = 100;
 
@@ -247,6 +252,7 @@
 
   const rankingModal = document.getElementById('ranking-modal');
   const rankingList = document.getElementById('ranking-list');
+  const rankingStatus = document.getElementById('ranking-status');
   const showRankingBtn = document.getElementById('show-ranking-btn');
 
   const bartenderArm = document.getElementById('bartender-arm');
@@ -259,9 +265,64 @@
   let animationFrame;
   let isRunning = true;
 
-  // ローカルランキング
-  let ranking = JSON.parse(localStorage.getItem('jagerbombRanking100')) || [];
-  if (ranking.length > 0) bestScoreText.innerText = `BEST: ${ranking[0].score} 杯`;
+  const firebaseConfig = window.JAGERBOMB_FIREBASE_CONFIG || {};
+  const isRankingConfigured = Boolean(
+    firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId
+  );
+  let firebaseRankingApiPromise;
+  let ranking = [];
+
+  async function getFirebaseRankingApi() {
+    if (!isRankingConfigured) {
+      throw new Error('ランキングDBがまだ設定されていません。');
+    }
+    if (!firebaseRankingApiPromise) {
+      firebaseRankingApiPromise = import('./jagerbomb-firebase.js');
+    }
+    return firebaseRankingApiPromise;
+  }
+
+  async function loadRanking() {
+    const api = await getFirebaseRankingApi();
+    ranking = await api.loadTopFifty();
+    bestScoreText.innerText = ranking.length
+      ? `BEST: ${ranking[0].score} 杯`
+      : 'BEST: 0 杯';
+    return ranking;
+  }
+
+  function rankingErrorMessage(error) {
+    if (!isRankingConfigured) {
+      return 'ランキングDBの設定が必要です。';
+    }
+    if (error?.code === 'auth/operation-not-allowed') {
+      return 'Firebaseで匿名ログインを有効にしてください。';
+    }
+    return 'ランキングに接続できませんでした。時間をおいて再度お試しください。';
+  }
+
+  function renderRanking() {
+    rankingList.replaceChildren();
+    if (ranking.length === 0) {
+      const emptyItem = document.createElement('li');
+      emptyItem.textContent = 'まだ記録がありません';
+      rankingList.appendChild(emptyItem);
+      return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    ranking.forEach((entry, index) => {
+      const li = document.createElement('li');
+      const medal = document.createElement('span');
+      const name = document.createElement('span');
+      const score = document.createElement('span');
+      medal.textContent = medals[index] || `${index + 1}.`;
+      name.textContent = entry.playerName;
+      score.textContent = `${entry.score} 杯`;
+      li.append(medal, name, score);
+      rankingList.appendChild(li);
+    });
+  }
 
   function createGlasses() {
     // bartender要素は消さないように、drink-setだけ消す
@@ -343,11 +404,18 @@
     dropNext();
   }
 
-  // ===== ここが「登録する/しない + NoName除外」を組み込んだランキング処理 =====
-  function checkRanking(score) {
+  async function checkRanking(score) {
     if (score === 0) return;
 
-    const qualifies = (ranking.length < 5 || score >= ranking[ranking.length - 1].score);
+    try {
+      await loadRanking();
+    } catch (error) {
+      messageDiv.innerText = rankingErrorMessage(error);
+      messageDiv.style.color = '#ffeb3b';
+      return;
+    }
+
+    const qualifies = ranking.length < 50 || score > ranking[ranking.length - 1].score;
 
     if (!qualifies) {
       messageDiv.innerText = `記録：${score} 杯完成！🍻`;
@@ -389,32 +457,39 @@
       break;
     }
 
-    // 登録
-    ranking.push({ name: playerName, score: score });
-    ranking.sort((a, b) => b.score - a.score);
-    ranking = ranking.slice(0, 5);
-    localStorage.setItem('jagerbombRanking100', JSON.stringify(ranking));
+    messageDiv.innerText = 'ランキングに登録中…';
+    try {
+      const api = await getFirebaseRankingApi();
+      const bestScore = await api.submitBest(playerName, score);
 
-    bestScoreText.innerText = `BEST: ${ranking[0].score} 杯`;
-    messageDiv.innerText = `🔥 ランクイン！ ${score} 杯達成！ 🔥（登録済）`;
-    messageDiv.style.color = '#ff6b6b';
-
-    showRanking();
+      await loadRanking();
+      messageDiv.innerText = `🔥 ${bestScore} 杯の記録を保存しました！ 🔥`;
+      messageDiv.style.color = '#ff6b6b';
+      showRanking();
+    } catch (error) {
+      messageDiv.innerText = rankingErrorMessage(error);
+      messageDiv.style.color = '#ffeb3b';
+    }
   }
 
-  function showRanking() {
-    rankingList.innerHTML = '';
-    if (ranking.length === 0) {
-      rankingList.innerHTML = '<li>まだ記録がありません</li>';
-    } else {
-      const medals = ['🥇', '🥈', '🥉', '４', '５'];
-      ranking.forEach((entry, index) => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span>${medals[index]}</span><span>${entry.name}</span><span>${entry.score} 杯</span>`;
-        rankingList.appendChild(li);
-      });
-    }
+  async function showRanking() {
     rankingModal.style.display = 'flex';
+    rankingStatus.textContent = '';
+    rankingList.replaceChildren();
+    const loadingItem = document.createElement('li');
+    loadingItem.textContent = '読み込み中…';
+    rankingList.appendChild(loadingItem);
+
+    try {
+      await loadRanking();
+      renderRanking();
+    } catch (error) {
+      rankingList.replaceChildren();
+      const errorItem = document.createElement('li');
+      errorItem.textContent = 'ランキングを表示できません';
+      rankingList.appendChild(errorItem);
+      rankingStatus.textContent = rankingErrorMessage(error);
+    }
   }
 
   function closeRanking() { rankingModal.style.display = 'none'; }
@@ -470,6 +545,11 @@
   // 初期化
   createGlasses();
   updateGauge();
+  if (isRankingConfigured) {
+    loadRanking().catch(() => {
+      bestScoreText.innerText = 'BEST: -- 杯';
+    });
+  }
 </script>
 </body>
 </html>

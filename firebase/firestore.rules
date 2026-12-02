@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /jagerbomb_rankings/{userId} {
+      function isGuestOwner() {
+        return request.auth != null
+          && request.auth.uid == userId
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+
+      function hasValidScoreAndName() {
+        let playerName = request.resource.data.playerName;
+        let score = request.resource.data.score;
+        return request.resource.data.keys().hasOnly(['playerName', 'score'])
+          && request.resource.data.keys().hasAll(['playerName', 'score'])
+          && playerName is string
+          && playerName.size() > 0
+          && playerName.size() <= 40
+          && !playerName.matches('(?i)^\\s*n\\s*o\\s*n\\s*a\\s*m\\s*e\\s*$')
+          && score is int
+          && score >= 1
+          && score <= 100;
+      }
+
+      // A guest may read only its own best score for the transaction that prevents downgrades.
+      allow get: if isGuestOwner();
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if isGuestOwner() && hasValidScoreAndName();
+      allow update: if isGuestOwner()
+        && hasValidScoreAndName()
+        && request.resource.data.score > resource.data.score;
+      allow delete: if false;
+    }
+  }
+}
