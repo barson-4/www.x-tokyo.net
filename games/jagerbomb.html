@@ -585,7 +585,7 @@
     currentScoreText.innerText = `POWER: ${finalPower}%`;
 
     // 高得点ほど必要な精度が上がるカーブ。100杯のDOM数はそのまま維持する。
-    let knockDownCount = Math.floor(Math.pow(finalPower / 100, 1.5) * totalGlasses);
+    let knockDownCount = Math.floor(Math.pow(finalPower / 100, 2) * totalGlasses);
     if (knockDownCount === 0) knockDownCount = 1;
     if (finalPower === 100) knockDownCount = totalGlasses;
 
