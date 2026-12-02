@@ -331,7 +331,7 @@
 
 <div id="ranking-modal">
   <div class="modal-content">
-    <h2>TOP 50 RANKING</h2>
+    <h2 id="ranking-title">PUSH MODE TOP 50</h2>
     <ul id="ranking-list"></ul>
     <p id="ranking-status" role="status" aria-live="polite"></p>
     <button class="close-btn" onclick="closeRanking()">閉じる</button>
@@ -369,6 +369,7 @@
   const bestScoreText = document.getElementById('best-score-text');
 
   const rankingModal = document.getElementById('ranking-modal');
+  const rankingTitle = document.getElementById('ranking-title');
   const rankingList = document.getElementById('ranking-list');
   const rankingStatus = document.getElementById('ranking-status');
   const nameModal = document.getElementById('name-modal');
@@ -409,13 +410,16 @@
     return firebaseRankingApiPromise;
   }
 
-  async function loadRanking() {
+  async function loadRanking(mode = gameMode) {
     const api = await getFirebaseRankingApi();
-    ranking = await api.loadTopFifty();
-    bestScoreText.innerText = ranking.length
-      ? `BEST: ${ranking[0].score} 杯`
-      : 'BEST: 0 杯';
-    return ranking;
+    const loadedRanking = await api.loadTopFifty(mode);
+    if (mode === gameMode) {
+      ranking = loadedRanking;
+      bestScoreText.innerText = ranking.length
+        ? `BEST: ${ranking[0].score} 杯`
+        : 'BEST: 0 杯';
+    }
+    return loadedRanking;
   }
 
   function rankingErrorMessage(error) {
@@ -548,6 +552,9 @@
     gameMode = mode;
     updateModeUI();
     resetGame();
+    loadRanking(mode).catch(() => {
+      bestScoreText.innerText = 'BEST: -- 杯';
+    });
   }
 
   autoModeBtn.addEventListener('click', () => selectGameMode('auto'));
@@ -604,13 +611,15 @@
         setTimeout(dropNext, dominoStepMs);
       } else {
         setTimeout(() => {
-          checkRanking(knockDownCount);
+          const enableModeSelection = () => {
+            autoModeBtn.disabled = false;
+            swingModeBtn.disabled = false;
+          };
+          checkRanking(knockDownCount).then(enableModeSelection, enableModeSelection);
           pushBtn.innerText = 'RETRY';
           pushBtn.classList.add('is-retry');
           pushBtn.style.display = gameMode === 'swing' ? 'inline-block' : '';
           pushBtn.disabled = false;
-          autoModeBtn.disabled = false;
-          swingModeBtn.disabled = false;
         }, 2200);
       }
     }
@@ -619,16 +628,18 @@
 
   async function checkRanking(score) {
     if (score === 0) return;
+    const resultMode = gameMode;
 
+    let resultRanking;
     try {
-      await loadRanking();
+      resultRanking = await loadRanking(resultMode);
     } catch (error) {
       messageDiv.innerText = rankingErrorMessage(error);
       messageDiv.style.color = '#ffeb3b';
       return;
     }
 
-    const qualifies = ranking.length < 50 || score > ranking[ranking.length - 1].score;
+    const qualifies = resultRanking.length < 50 || score > resultRanking[resultRanking.length - 1].score;
 
     if (!qualifies) {
       messageDiv.innerText = `記録：${score} 杯完成！🍻`;
@@ -646,19 +657,20 @@
     messageDiv.innerText = 'ランキングに登録中…';
     try {
       const api = await getFirebaseRankingApi();
-      const bestScore = await api.submitBest(playerName, score);
+      const bestScore = await api.submitBest(playerName, score, resultMode);
 
-      await loadRanking();
+      await loadRanking(resultMode);
       messageDiv.innerText = `🔥 ${bestScore} 杯の記録を保存しました！ 🔥`;
       messageDiv.style.color = '#ff6b6b';
-      showRanking();
+      await showRanking(resultMode);
     } catch (error) {
       messageDiv.innerText = rankingErrorMessage(error);
       messageDiv.style.color = '#ffeb3b';
     }
   }
 
-  async function showRanking() {
+  async function showRanking(mode = gameMode) {
+    rankingTitle.innerText = `${mode === 'swing' ? 'SWING' : 'PUSH'} MODE TOP 50`;
     rankingModal.style.display = 'flex';
     rankingStatus.textContent = '';
     rankingList.replaceChildren();
@@ -667,7 +679,7 @@
     rankingList.appendChild(loadingItem);
 
     try {
-      await loadRanking();
+      await loadRanking(mode);
       renderRanking();
     } catch (error) {
       rankingList.replaceChildren();
@@ -680,7 +692,7 @@
 
   function closeRanking() { rankingModal.style.display = 'none'; }
 
-  showRankingBtn.addEventListener('click', showRanking);
+  showRankingBtn.addEventListener('click', () => showRanking());
 
   function finishSwingHit(impactSpeed, event) {
     pushBtn.disabled = true;

@@ -47,9 +47,13 @@ async function getGuestUser() {
   return credential.user;
 }
 
-export async function loadTopFifty() {
+function rankingCollection(mode) {
+  return mode === 'swing' ? 'jagerbomb_swing_rankings' : 'jagerbomb_rankings';
+}
+
+export async function loadTopFifty(mode = 'auto') {
   const rankingQuery = query(
-    collection(db, 'jagerbomb_rankings'),
+    collection(db, rankingCollection(mode)),
     orderBy('score', 'desc'),
     limit(50)
   );
@@ -60,9 +64,9 @@ export async function loadTopFifty() {
   }));
 }
 
-export async function submitBest(playerName, score) {
+export async function submitBest(playerName, score, mode = 'auto') {
   const user = await getGuestUser();
-  const rankingRef = doc(db, 'jagerbomb_rankings', user.uid);
+  const rankingRef = doc(db, rankingCollection(mode), user.uid);
 
   return runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(rankingRef);
