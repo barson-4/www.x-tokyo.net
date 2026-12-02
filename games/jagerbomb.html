@@ -580,10 +580,12 @@
     cancelAnimationFrame(animationFrame);
     pushBtn.disabled = true;
 
-    const finalPower = Math.round(power);
+    // 端数の切り上げで100点にならないよう、表示値は切り捨てる。
+    const finalPower = Math.floor(power);
     currentScoreText.innerText = `POWER: ${finalPower}%`;
 
-    let knockDownCount = Math.floor((finalPower / 100) * totalGlasses);
+    // 高得点ほど必要な精度が上がるカーブ。100杯のDOM数はそのまま維持する。
+    let knockDownCount = Math.floor(Math.pow(finalPower / 100, 1.5) * totalGlasses);
     if (knockDownCount === 0) knockDownCount = 1;
     if (finalPower === 100) knockDownCount = totalGlasses;
 
@@ -605,6 +607,8 @@
 
     power = 0;
     gaugeDirection = 1;
+    // ラウンドごとにゲージ速度を少し変えて、同じタイミングの暗記を防ぐ。
+    gaugeSpeed = 3.5 + Math.random() * 1.5;
     isRunning = true;
 
     pushBtn.innerText = 'PUSH!';
