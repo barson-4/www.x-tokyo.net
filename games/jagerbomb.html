@@ -24,8 +24,12 @@
       box-shadow:0 5px 15px rgba(0,0,0,0.5);
     }
     h1{ margin:0; font-size:24px; color:#e94560; text-shadow:0 0 10px #e94560; }
-    .score-board{ display:flex; gap:20px; margin-top:5px; font-weight:bold; font-size:18px; color:#4caf50; }
-    #gauge-container{ width:90%; max-width:400px; height:30px; background-color:#333; border:3px solid #fff; border-radius:15px; margin:10px 0; overflow:hidden;}
+    .mode-switch{ display:flex; gap:8px; margin-top:7px; }
+    .mode-btn{ background:#29324c; color:#dbe4ff; border:1px solid #59647f; border-radius:6px; padding:6px 12px; font-size:13px; font-weight:bold; cursor:pointer; }
+    .mode-btn[aria-pressed="true"]{ background:#344d67; border-color:#79d7ff; color:#fff; box-shadow:0 0 8px rgba(121,215,255,0.45); }
+    .score-board{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); gap:8px; width:min(300px,calc(100vw - 24px)); margin-top:5px; font-weight:bold; font-size:clamp(14px,4.6vw,18px); color:#4caf50; }
+    #best-score-text,#current-score-text{ min-width:0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    #gauge-container{ position:relative; width:90%; max-width:400px; height:30px; background-color:#333; border:3px solid #fff; border-radius:15px; margin:10px 0; overflow:hidden;}
     #gauge-bar{ height:100%; width:0%; background:linear-gradient(90deg,#4caf50,#ffeb3b,#f44336,#9c27b0); }
 
     .btn-group{ display:flex; gap:15px; }
@@ -37,14 +41,24 @@
     #push-btn{ background-color:#e94560; box-shadow:0 4px 0 #90293c; }
     #push-btn:active{ transform:translateY(4px); box-shadow:0 0 0 #90293c; }
     #push-btn:disabled{ background-color:#555; box-shadow:0 4px 0 #333; cursor:not-allowed; }
+    body:not(.drag-swing-mode) #push-btn{ position:fixed; top:510px; left:50%; z-index:101; transform:translateX(-50%); }
+    body:not(.drag-swing-mode) #push-btn:active{ transform:translate(-50%, 4px); }
+    body.drag-swing-mode #push-btn{ display:none; }
+    body.drag-swing-mode #push-btn.is-retry{ display:inline-block; }
+    #bar-counter{ transform:translateY(92px); }
+    body.drag-swing-mode #bartender-arm{ left:-100px; bottom:202px; background-color:transparent; box-shadow:none; }
+    body.drag-swing-mode #jager-bottle{ top:115px; cursor:grab; touch-action:none; transform-origin:50% -6px; }
+    body.drag-swing-mode #jager-bottle:active{ cursor:grabbing; }
+    body.drag-swing-mode #bartender-hand{ display:none; }
+    #jager-bottle.dragging{ filter:drop-shadow(0 0 8px rgba(255,210,80,0.9)); }
     #show-ranking-btn{ background-color:#2196F3; box-shadow:0 4px 0 #1565C0; padding:10px 15px; font-size:16px; }
     #show-ranking-btn:active{ transform:translateY(4px); box-shadow:0 0 0 #1565C0; }
     #message{ margin-top:10px; font-size:18px; font-weight:bold; height:24px; color:#ffeb3b; text-align:center; }
 
     #game-area{
-      margin-top:200px;
+      margin-top:232px;
       width:100vw;
-      height:calc(100vh - 200px);
+      height:calc(100vh - 232px);
       overflow-x:auto;
       overflow-y:hidden;
       scroll-behavior:smooth;
@@ -79,6 +93,7 @@
       transform:translate(-300px, -200px) rotate(20deg);
       transform-origin: right center;
     }
+    #bartender-arm{ left:37px; bottom:202px; }
     #bartender-hand{
       width:35px; height:35px;
       background-color:#f1c27d;
@@ -119,10 +134,13 @@
       border:2px solid #555;
       border-radius:2px;
     }
+    #bottle-impact-point{ position:absolute; left:calc(100% + 2px); top:84px; width:2px; height:36px; pointer-events:none; }
     .hit-bottle{ /* 使わないが残してOK */ }
 
     /* ドミノ（グラス） */
     .drink-set{ position:relative; margin:0 8px; width:50px; height:120px; }
+    #bar-counter > .drink-set{ top:20px; }
+    #bar-counter > .drink-set{ top:22px; transform:translateX(97px); }
     .drink-set::after{
       content:'';
       position:absolute;
@@ -282,6 +300,10 @@
 
 <div id="ui-area">
   <h1>JÄGERBOMB DOMINO 100</h1>
+  <div class="mode-switch" role="group" aria-label="ゲームモード">
+    <button id="auto-mode-btn" class="mode-btn" type="button" aria-pressed="true">PUSH MODE</button>
+    <button id="swing-mode-btn" class="mode-btn" type="button" aria-pressed="false">🏌️ SWING MODE</button>
+  </div>
   <div class="score-board">
     <span id="best-score-text">BEST: 0 杯</span>
     <span id="current-score-text">POWER: 0%</span>
@@ -302,7 +324,7 @@
   <div id="bar-counter">
     <div id="bartender-arm">
       <div id="bartender-hand"></div>
-      <div id="jager-bottle"></div>
+    <div id="jager-bottle"><span id="bottle-impact-point" aria-hidden="true"></span></div>
     </div>
   </div>
 </div>
@@ -337,6 +359,8 @@
 
   const gaugeBar = document.getElementById('gauge-bar');
   const pushBtn = document.getElementById('push-btn');
+  const autoModeBtn = document.getElementById('auto-mode-btn');
+  const swingModeBtn = document.getElementById('swing-mode-btn');
   const barCounter = document.getElementById('bar-counter');
   const messageDiv = document.getElementById('message');
 
@@ -363,6 +387,8 @@
   let gaugeSpeed = 210;
   let lastGaugeTimestamp = null;
   const dominoStepMs = 100;
+  let gameMode = 'auto';
+  let swingGesture = null;
   let animationFrame;
   let isRunning = true;
 
@@ -489,7 +515,7 @@
   }
 
   function updateGauge(timestamp) {
-    if (!isRunning) return;
+    if (!isRunning || gameMode === 'swing') return;
     const now = timestamp ?? performance.now();
     if (lastGaugeTimestamp === null) lastGaugeTimestamp = now;
     const elapsedSeconds = Math.min((now - lastGaugeTimestamp) / 1000, 0.05);
@@ -503,6 +529,29 @@
     currentScoreText.innerText = `POWER: ${Math.floor(power)}%`;
     animationFrame = requestAnimationFrame(updateGauge);
   }
+
+  function updateModeUI() {
+    const isSwingMode = gameMode === 'swing';
+    document.body.classList.toggle('drag-swing-mode', isSwingMode);
+    autoModeBtn.setAttribute('aria-pressed', String(!isSwingMode));
+    swingModeBtn.setAttribute('aria-pressed', String(isSwingMode));
+    pushBtn.innerText = 'PUSH!';
+    pushBtn.style.display = isSwingMode ? 'none' : '';
+    messageDiv.innerText = isSwingMode ? 'ボトルをドラッグして、先頭グラスの左端に当てよう！' : '';
+    currentScoreText.innerText = isSwingMode ? 'SWING POWER: 0%' : 'POWER: 0%';
+  }
+
+  function selectGameMode(mode) {
+    const retryReady = pushBtn.innerText === 'RETRY' && !pushBtn.disabled;
+    if (mode === gameMode || (!isRunning && !retryReady)) return;
+    cancelAnimationFrame(animationFrame);
+    gameMode = mode;
+    updateModeUI();
+    resetGame();
+  }
+
+  autoModeBtn.addEventListener('click', () => selectGameMode('auto'));
+  swingModeBtn.addEventListener('click', () => selectGameMode('swing'));
 
   function triggerBartender(finalPower, knockDownCount) {
     const armDuration = Math.max(0.2, 1.2 - (finalPower / 100) * 1.0);
@@ -547,7 +596,8 @@
           }, 350);
         }, 300);
 
-        const scrollTarget = currentDrink.offsetLeft - (window.innerWidth / 2) + 50;
+        const cupColumnOffset = 97;
+        const scrollTarget = currentDrink.offsetLeft + cupColumnOffset - (window.innerWidth / 2) + 50;
         gameArea.scrollLeft = Math.max(0, scrollTarget);
 
         currentIndex++;
@@ -556,7 +606,11 @@
         setTimeout(() => {
           checkRanking(knockDownCount);
           pushBtn.innerText = 'RETRY';
+          pushBtn.classList.add('is-retry');
+          pushBtn.style.display = gameMode === 'swing' ? 'inline-block' : '';
           pushBtn.disabled = false;
+          autoModeBtn.disabled = false;
+          swingModeBtn.disabled = false;
         }, 2200);
       }
     }
@@ -628,6 +682,114 @@
 
   showRankingBtn.addEventListener('click', showRanking);
 
+  function finishSwingHit(impactSpeed, event) {
+    pushBtn.disabled = true;
+    autoModeBtn.disabled = true;
+    swingModeBtn.disabled = true;
+    isRunning = false;
+    cancelAnimationFrame(animationFrame);
+    if (jagerBottle.hasPointerCapture(event.pointerId)) jagerBottle.releasePointerCapture(event.pointerId);
+    jagerBottle.classList.remove('dragging');
+
+    // 同じ衝突速度でもPUSHより控えめに換算し、SWINGの高得点を難しくする。
+    power = Math.min(100, Math.max(1, Math.round(impactSpeed * 30)));
+    let knockDownCount = Math.max(1, Math.floor(Math.pow(power / 100, 2) * totalGlasses));
+    if (power === 100) knockDownCount = totalGlasses;
+    currentScoreText.innerText = `SWING POWER: ${power}%`;
+    gaugeBar.style.width = `${power}%`;
+    messageDiv.innerText = `💥 HIT! ${power}%`;
+    startDomino(knockDownCount);
+  }
+
+  function endBottleDrag(event, cancelled = false) {
+    if (!swingGesture || event.pointerId !== swingGesture.pointerId) return;
+    const gesture = swingGesture;
+    swingGesture = null;
+    jagerBottle.classList.remove('dragging');
+    if (jagerBottle.hasPointerCapture(event.pointerId)) jagerBottle.releasePointerCapture(event.pointerId);
+
+    if (cancelled) {
+      jagerBottle.style.transition = 'transform 0.22s ease-out';
+      jagerBottle.style.transform = 'rotate(-20deg)';
+      return;
+    }
+
+    jagerBottle.style.transition = 'transform 0.24s ease-out';
+    jagerBottle.style.transform = 'rotate(-20deg)';
+    power = 0;
+    gaugeBar.style.width = '0%';
+    currentScoreText.innerText = 'SWING POWER: 0%';
+    messageDiv.innerText = 'ボトルをドラッグして先頭のショットグラスへ当てよう';
+    messageDiv.style.color = '#ffeb3b';
+  }
+
+  jagerBottle.addEventListener('pointerdown', (event) => {
+    if (gameMode !== 'swing' || !isRunning || swingGesture) return;
+    event.preventDefault();
+    jagerBottle.setPointerCapture(event.pointerId);
+    swingGesture = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      lastTime: event.timeStamp,
+      pullback: 0,
+      backSpeed: 0,
+      deltaX: 0,
+      deltaY: 0,
+      rotation: -20,
+      previousHitArea: document.getElementById('bottle-impact-point').getBoundingClientRect()
+    };
+    jagerBottle.classList.add('dragging');
+    messageDiv.innerText = '先頭グラスへドラッグ！';
+  });
+
+  jagerBottle.addEventListener('pointermove', (event) => {
+    if (!swingGesture || event.pointerId !== swingGesture.pointerId) return;
+    const gesture = swingGesture;
+    const deltaX = event.clientX - gesture.startX;
+    const deltaY = event.clientY - gesture.startY;
+    gesture.deltaX = deltaX;
+    gesture.deltaY = deltaY;
+    gesture.pullback = Math.max(gesture.pullback, -deltaX);
+    const elapsed = Math.max(1, event.timeStamp - gesture.lastTime);
+
+    const rotation = Math.max(-20, Math.min(70, -20 + gesture.pullback * 1.5));
+    gesture.rotation = rotation;
+    jagerBottle.style.transition = 'none';
+    jagerBottle.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${rotation}deg)`;
+    const currentHitArea = document.getElementById('bottle-impact-point').getBoundingClientRect();
+    const impactSpeed = Math.hypot(currentHitArea.right - gesture.previousHitArea.right, currentHitArea.top - gesture.previousHitArea.top) / elapsed;
+    const firstCup = barCounter.querySelector('#drink-0 .shot-glass');
+    const target = firstCup.getBoundingClientRect();
+    const crossedCupEdge = gesture.previousHitArea.right < target.left && currentHitArea.right >= target.left;
+
+    if (crossedCupEdge) {
+      const progress = (target.left - gesture.previousHitArea.right) / Math.max(1, currentHitArea.right - gesture.previousHitArea.right);
+      const impactTop = gesture.previousHitArea.top + (currentHitArea.top - gesture.previousHitArea.top) * progress;
+      const impactBottom = gesture.previousHitArea.bottom + (currentHitArea.bottom - gesture.previousHitArea.bottom) * progress;
+      const overlapsCup = impactBottom >= target.top && impactTop <= target.bottom;
+      if (overlapsCup) {
+        swingGesture = null;
+        finishSwingHit(impactSpeed, event);
+        return;
+      }
+    }
+
+    gesture.previousHitArea = currentHitArea;
+    power = Math.min(100, Math.round(impactSpeed * 30));
+    gaugeBar.style.width = `${power}%`;
+    currentScoreText.innerText = `SWING POWER: ${power}%`;
+    messageDiv.innerText = 'ボトルをショットグラスへ当てろ';
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    gesture.lastTime = event.timeStamp;
+  });
+
+  jagerBottle.addEventListener('pointerup', (event) => endBottleDrag(event));
+  jagerBottle.addEventListener('pointercancel', (event) => endBottleDrag(event, true));
+
   pushBtn.addEventListener('click', () => {
     if (pushBtn.innerText === 'RETRY') {
       resetGame();
@@ -637,6 +799,8 @@
     isRunning = false;
     cancelAnimationFrame(animationFrame);
     pushBtn.disabled = true;
+    autoModeBtn.disabled = true;
+    swingModeBtn.disabled = true;
 
     // 端数の切り上げで100点にならないよう、表示値は切り捨てる。
     const finalPower = Math.floor(power);
@@ -655,13 +819,17 @@
 
   function resetGame() {
     createGlasses();
+    swingGesture = null;
+    pushBtn.classList.remove('is-retry');
 
     // ボトルと腕を初期に
     jagerBottle.style.transition = 'none';
-    jagerBottle.style.transform = 'rotate(60deg)';
+    jagerBottle.style.transform = gameMode === 'swing' ? 'rotate(-20deg)' : 'rotate(60deg)';
 
     bartenderArm.style.transition = 'none';
-    bartenderArm.style.transform = `translate(-300px, -200px) rotate(20deg)`;
+    bartenderArm.style.transform = gameMode === 'swing'
+      ? 'translate(0px, 0px) rotate(20deg)'
+      : 'translate(-300px, -200px) rotate(20deg)';
 
     power = 0;
     gaugeDirection = 1;
@@ -671,9 +839,12 @@
     isRunning = true;
 
     pushBtn.innerText = 'PUSH!';
+    pushBtn.style.display = gameMode === 'swing' ? 'none' : '';
     pushBtn.disabled = false;
-    messageDiv.innerText = '';
-    currentScoreText.innerText = `POWER: 0%`;
+    autoModeBtn.disabled = false;
+    swingModeBtn.disabled = false;
+    messageDiv.innerText = gameMode === 'swing' ? 'ボトルをドラッグして、先頭グラスの左端に当てよう！' : '';
+    currentScoreText.innerText = gameMode === 'swing' ? 'SWING POWER: 0%' : 'POWER: 0%';
 
     gameArea.scrollLeft = 0;
     updateGauge();
