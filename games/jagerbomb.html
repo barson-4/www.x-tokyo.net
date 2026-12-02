@@ -163,7 +163,7 @@
       72%{ top:32px; left:14px; transform:rotate(24deg) scale(0.83); }
       100%{ top:47px; left:10px; transform:rotate(0deg) scale(0.82); }
     }
-    .drop .liquid-jager{ height:0; opacity:0; }
+    .settled .liquid-jager{ height:0; opacity:0; }
     .settled .liquid-energy{ animation:jaeger-color-change 1.25s ease-in-out forwards; }
     @keyframes jaeger-color-change{
       0%{ height:60px; background-color:#ffcc00; box-shadow:inset 0 5px 8px rgba(255,244,160,0.45); }
@@ -223,6 +223,8 @@
       text-align:center;
     }
     .name-modal-content h2{ color:#e94560; margin-top:0; }
+    #registration-score{ color:#ffeb3b; font-size:1.2rem; font-weight:bold; margin:12px 0 18px; }
+    .name-modal-prompt{ margin:0 0 12px; color:#cfd8e3; }
     #player-name-input{
       box-sizing:border-box;
       width:100%;
@@ -295,9 +297,11 @@
   </div>
 </div>
 
-<div id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+<div id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title" aria-describedby="registration-score">
   <form class="name-modal-content" id="name-form">
-    <h2 id="name-modal-title">ランキング登録</h2>
+    <h2 id="name-modal-title">記録更新！</h2>
+    <p id="registration-score"></p>
+    <p class="name-modal-prompt">ランキングに登録しますか？</p>
     <label for="player-name-input">ランキングに表示する名前（10文字まで）</label>
     <input id="player-name-input" name="playerName" type="text" maxlength="10" autocomplete="nickname" value="Guest" required>
     <p id="name-error" role="status" aria-live="polite"></p>
@@ -328,6 +332,7 @@
   const nameForm = document.getElementById('name-form');
   const playerNameInput = document.getElementById('player-name-input');
   const nameError = document.getElementById('name-error');
+  const registrationScoreText = document.getElementById('registration-score');
   const cancelNameBtn = document.getElementById('cancel-name-btn');
   const showRankingBtn = document.getElementById('show-ranking-btn');
 
@@ -379,16 +384,19 @@
     return 'ランキングに接続できませんでした。時間をおいて再度お試しください。';
   }
 
-  function askPlayerName() {
+  function askPlayerName(score) {
     return new Promise((resolve) => {
       playerNameInput.value = 'Guest';
       nameError.textContent = '';
+      registrationScoreText.textContent = `🎉 ${score} 杯完成！`;
       nameModal.style.display = 'flex';
       playerNameInput.focus();
 
       const finish = (name) => {
         nameForm.removeEventListener('submit', handleSubmit);
         cancelNameBtn.removeEventListener('click', handleCancel);
+        nameModal.removeEventListener('click', handleBackdropClick);
+        document.removeEventListener('keydown', handleKeydown);
         nameModal.style.display = 'none';
         resolve(name);
       };
@@ -410,8 +418,16 @@
       };
 
       const handleCancel = () => finish(null);
+      const handleBackdropClick = (event) => {
+        if (event.target === nameModal) handleCancel();
+      };
+      const handleKeydown = (event) => {
+        if (event.key === 'Escape') handleCancel();
+      };
       nameForm.addEventListener('submit', handleSubmit);
       cancelNameBtn.addEventListener('click', handleCancel);
+      nameModal.addEventListener('click', handleBackdropClick);
+      document.addEventListener('keydown', handleKeydown);
     });
   }
 
@@ -546,15 +562,7 @@
       return;
     }
 
-    // 登録する/しないを選択
-    const register = confirm(`🎉 ${score}杯！ランキング登録しますか？\n（キャンセルで登録しません）`);
-    if (!register) {
-      messageDiv.innerText = `記録：${score} 杯完成！🍻（未登録）`;
-      messageDiv.style.color = '#ffeb3b';
-      return;
-    }
-
-    const playerName = await askPlayerName();
+    const playerName = await askPlayerName(score);
     if (playerName === null) {
       messageDiv.innerText = `記録：${score} 杯完成！🍻（未登録）`;
       messageDiv.style.color = '#ffeb3b';
