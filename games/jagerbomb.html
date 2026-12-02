@@ -186,6 +186,45 @@
     #ranking-list li span:nth-child(1){ font-size:24px; width:40px; }
     #ranking-list li span:nth-child(2){ font-weight:bold; flex-grow:1; color:#ffeb3b; }
     #ranking-status{ min-height:1.4em; color:#cfd8e3; font-size:.9rem; overflow-wrap:anywhere; }
+    #name-modal{
+      display:none;
+      position:fixed; inset:0;
+      background-color:rgba(0,0,0,0.82);
+      z-index:300;
+      justify-content:center;
+      align-items:center;
+    }
+    .name-modal-content{
+      background-color:#1a1a2e;
+      border:4px solid #e94560;
+      border-radius:15px;
+      padding:24px;
+      width:80%;
+      max-width:360px;
+      text-align:center;
+    }
+    .name-modal-content h2{ color:#e94560; margin-top:0; }
+    #player-name-input{
+      box-sizing:border-box;
+      width:100%;
+      padding:12px;
+      margin:8px 0;
+      border:1px solid #888;
+      border-radius:6px;
+      font-size:18px;
+    }
+    #name-error{ min-height:1.4em; color:#ff8a80; font-size:.9rem; }
+    .name-modal-actions{ display:flex; justify-content:center; gap:12px; margin-top:16px; }
+    .name-modal-actions button{
+      padding:10px 18px;
+      border:0;
+      border-radius:6px;
+      font-size:16px;
+      font-weight:bold;
+      cursor:pointer;
+    }
+    #submit-name-btn{ background:#e94560; color:white; }
+    #cancel-name-btn{ background:#ddd; color:#1a1a2e; }
     .close-btn{
       background-color:#fff;
       color:#1a1a2e;
@@ -237,6 +276,19 @@
   </div>
 </div>
 
+<div id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+  <form class="name-modal-content" id="name-form">
+    <h2 id="name-modal-title">ランキング登録</h2>
+    <label for="player-name-input">ランキングに表示する名前（10文字まで）</label>
+    <input id="player-name-input" name="playerName" type="text" maxlength="10" autocomplete="nickname" value="Guest" required>
+    <p id="name-error" role="status" aria-live="polite"></p>
+    <div class="name-modal-actions">
+      <button id="cancel-name-btn" type="button">キャンセル</button>
+      <button id="submit-name-btn" type="submit">登録する</button>
+    </div>
+  </form>
+</div>
+
 <script src="./firebase-config.js"></script>
 <script>
   const totalGlasses = 100;
@@ -253,6 +305,11 @@
   const rankingModal = document.getElementById('ranking-modal');
   const rankingList = document.getElementById('ranking-list');
   const rankingStatus = document.getElementById('ranking-status');
+  const nameModal = document.getElementById('name-modal');
+  const nameForm = document.getElementById('name-form');
+  const playerNameInput = document.getElementById('player-name-input');
+  const nameError = document.getElementById('name-error');
+  const cancelNameBtn = document.getElementById('cancel-name-btn');
   const showRankingBtn = document.getElementById('show-ranking-btn');
 
   const bartenderArm = document.getElementById('bartender-arm');
@@ -299,6 +356,42 @@
       return 'Firebaseで匿名ログインを有効にしてください。';
     }
     return 'ランキングに接続できませんでした。時間をおいて再度お試しください。';
+  }
+
+  function askPlayerName() {
+    return new Promise((resolve) => {
+      playerNameInput.value = 'Guest';
+      nameError.textContent = '';
+      nameModal.style.display = 'flex';
+      playerNameInput.focus();
+
+      const finish = (name) => {
+        nameForm.removeEventListener('submit', handleSubmit);
+        cancelNameBtn.removeEventListener('click', handleCancel);
+        nameModal.style.display = 'none';
+        resolve(name);
+      };
+
+      const handleSubmit = (event) => {
+        event.preventDefault();
+        const playerName = playerNameInput.value.trim();
+        if (!playerName) {
+          nameError.textContent = '名前を入力してください。';
+          playerNameInput.focus();
+          return;
+        }
+        if (playerName.replace(/\s+/g, '').toLowerCase() === 'noname') {
+          nameError.textContent = 'NoName は登録できません。別の名前を入力してください。';
+          playerNameInput.focus();
+          return;
+        }
+        finish(playerName.substring(0, 10));
+      };
+
+      const handleCancel = () => finish(null);
+      nameForm.addEventListener('submit', handleSubmit);
+      cancelNameBtn.addEventListener('click', handleCancel);
+    });
   }
 
   function renderRanking() {
@@ -431,30 +524,11 @@
       return;
     }
 
-    // 名前要求（NoName禁止、空欄は再入力、キャンセルは未登録）
-    let playerName = "";
-    while (true) {
-      playerName = prompt(`名前を入力してください（空欄NG / NoNameは禁止、10文字まで）:`, "Guest");
-
-      // キャンセル → 未登録
-      if (playerName === null) {
-        messageDiv.innerText = `記録：${score} 杯完成！🍻（未登録）`;
-        messageDiv.style.color = '#ffeb3b';
-        return;
-      }
-
-      playerName = playerName.trim();
-      if (!playerName) continue;
-
-      // NoName除外（スペースや大文字小文字を無視）
-      const normalized = playerName.replace(/\s+/g, '').toLowerCase();
-      if (normalized === 'noname') {
-        alert("NoName は登録できません。別の名前を入力してください。");
-        continue;
-      }
-
-      playerName = playerName.substring(0, 10);
-      break;
+    const playerName = await askPlayerName();
+    if (playerName === null) {
+      messageDiv.innerText = `記録：${score} 杯完成！🍻（未登録）`;
+      messageDiv.style.color = '#ffeb3b';
+      return;
     }
 
     messageDiv.innerText = 'ランキングに登録中…';
