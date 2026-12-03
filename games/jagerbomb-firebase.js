@@ -64,15 +64,12 @@ export async function loadTopFifty(mode = 'auto') {
   }));
 }
 
-export async function submitBest(playerName, score, mode = 'auto') {
+export async function submitEntry(playerName, score, mode = 'auto') {
   const user = await getGuestUser();
-  const rankingRef = doc(db, rankingCollection(mode), user.uid);
+  const entries = collection(db, rankingCollection(mode));
+  const rankingRef = doc(entries, `${user.uid}_${doc(entries).id}`);
 
   return runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(rankingRef);
-    const previousBest = snapshot.exists() ? snapshot.data().score : 0;
-    if (score <= previousBest) return previousBest;
-
     transaction.set(rankingRef, { playerName, score });
     return score;
   });

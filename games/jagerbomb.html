@@ -657,19 +657,23 @@
     messageDiv.innerText = 'ランキングに登録中…';
     try {
       const api = await getFirebaseRankingApi();
-      const bestScore = await api.submitBest(playerName, score, resultMode);
-
-      await loadRanking(resultMode);
-      messageDiv.innerText = `🔥 ${bestScore} 杯の記録を保存しました！ 🔥`;
+      const savedScore = await api.submitEntry(playerName, score, resultMode);
+      ranking = [...resultRanking, { playerName, score: savedScore }]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 50);
+      bestScoreText.innerText = ranking.length
+        ? `BEST: ${ranking[0].score} 杯`
+        : 'BEST: 0 杯';
+      messageDiv.innerText = `🔥 ${savedScore} 杯の記録を保存しました！ 🔥`;
       messageDiv.style.color = '#ff6b6b';
-      await showRanking(resultMode);
+      showRanking(resultMode, false);
     } catch (error) {
       messageDiv.innerText = rankingErrorMessage(error);
       messageDiv.style.color = '#ffeb3b';
     }
   }
 
-  async function showRanking(mode = gameMode) {
+  async function showRanking(mode = gameMode, refresh = true) {
     rankingTitle.innerText = `${mode === 'swing' ? 'SWING' : 'PUSH'} MODE TOP 50`;
     rankingModal.style.display = 'flex';
     rankingStatus.textContent = '';
@@ -679,7 +683,7 @@
     rankingList.appendChild(loadingItem);
 
     try {
-      await loadRanking(mode);
+      if (refresh) await loadRanking(mode);
       renderRanking();
     } catch (error) {
       rankingList.replaceChildren();

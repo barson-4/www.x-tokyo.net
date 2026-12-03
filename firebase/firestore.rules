@@ -2,10 +2,10 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /jagerbomb_rankings/{userId} {
-      function isGuestOwner() {
+    match /jagerbomb_rankings/{entryId} {
+      function isGuestEntryOwner() {
         return request.auth != null
-          && request.auth.uid == userId
+          && entryId.matches('^' + request.auth.uid + '_[A-Za-z0-9]+$')
           && request.auth.token.firebase.sign_in_provider == 'anonymous';
       }
 
@@ -23,20 +23,17 @@ service cloud.firestore {
           && score <= 100;
       }
 
-      // A guest may read only its own best score for the transaction that prevents downgrades.
-      allow get: if isGuestOwner();
+      allow get: if false;
       allow list: if request.query.limit != null && request.query.limit <= 50;
-      allow create: if isGuestOwner() && hasValidScoreAndName();
-      allow update: if isGuestOwner()
-        && hasValidScoreAndName()
-        && request.resource.data.score > resource.data.score;
+      allow create: if isGuestEntryOwner() && hasValidScoreAndName();
+      allow update: if false;
       allow delete: if false;
     }
 
-    match /jagerbomb_swing_rankings/{userId} {
-      function isGuestOwner() {
+    match /jagerbomb_swing_rankings/{entryId} {
+      function isGuestEntryOwner() {
         return request.auth != null
-          && request.auth.uid == userId
+          && entryId.matches('^' + request.auth.uid + '_[A-Za-z0-9]+$')
           && request.auth.token.firebase.sign_in_provider == 'anonymous';
       }
 
@@ -54,13 +51,10 @@ service cloud.firestore {
           && score <= 100;
       }
 
-      // A guest may read only its own best score for the transaction that prevents downgrades.
-      allow get: if isGuestOwner();
+      allow get: if false;
       allow list: if request.query.limit != null && request.query.limit <= 50;
-      allow create: if isGuestOwner() && hasValidScoreAndName();
-      allow update: if isGuestOwner()
-        && hasValidScoreAndName()
-        && request.resource.data.score > resource.data.score;
+      allow create: if isGuestEntryOwner() && hasValidScoreAndName();
+      allow update: if false;
       allow delete: if false;
     }
   }
