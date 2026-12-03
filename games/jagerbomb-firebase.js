@@ -7,7 +7,7 @@ import {
 import {
   collection,
   doc,
-  getDocs,
+  getDocsFromServer,
   getFirestore,
   limit,
   orderBy,
@@ -57,7 +57,7 @@ export async function loadTopFifty(mode = 'auto') {
     orderBy('score', 'desc'),
     limit(50)
   );
-  const snapshot = await getDocs(rankingQuery);
+  const snapshot = await getDocsFromServer(rankingQuery);
   return snapshot.docs.map((entry) => ({
     playerName: entry.data().playerName,
     score: entry.data().score
